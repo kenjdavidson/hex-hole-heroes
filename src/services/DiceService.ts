@@ -1,31 +1,25 @@
 import type { Club, ClubType } from '../types/club'
 import type { ShotResult } from '../types/shot'
 
-/**
- * Power table for Wood clubs (2d6 → hex distance offset).
- * Roll 7 = Standard (no adjustment); based on RULES.md Wood Power Table.
- */
+/** Power table for Wood clubs: 2d6 → forward hex offset. */
 export const WOOD_POWER_TABLE: Readonly<Record<number, number>> = {
   2: -6,
-  3: -4,
+  3: -3,
   4: -3,
-  5: -2,
-  6: -1,
+  5: -3,
+  6: 0,
   7: 0,
-  8: 1,
-  9: 2,
-  10: 3,
-  11: 4,
-  12: 6,
+  8: 0,
+  9: -1,
+  10: -1,
+  11: -1,
+  12: -2,
 }
 
-/**
- * Power table for Iron / Wedge / Putter clubs (2d6 → hex distance offset).
- * Irons are more consistent — range is tighter than Woods.
- */
+/** Power table for Iron clubs: 2d6 → forward hex offset. */
 export const IRON_POWER_TABLE: Readonly<Record<number, number>> = {
   2: -3,
-  3: -2,
+  3: -1,
   4: -1,
   5: -1,
   6: 0,
@@ -33,28 +27,48 @@ export const IRON_POWER_TABLE: Readonly<Record<number, number>> = {
   8: 0,
   9: 1,
   10: 1,
-  11: 2,
-  12: 3,
+  11: 1,
+  12: 2,
 }
 
-/**
- * Scatter table (d12 → lateral hex offset).
- * Negative = left (hook/draw); positive = right (fade/slice).
- * Based on RULES.md Scatter Table. Roll 11 = Slice / +2 hexes right.
- */
-export const SCATTER_TABLE: Readonly<Record<number, number>> = {
-  1: -3,
+/** Power table for Wedge clubs: 2d6 → forward hex offset. */
+export const WEDGE_POWER_TABLE: Readonly<Record<number, number>> = {
   2: -2,
-  3: -2,
+  3: -1,
   4: -1,
   5: -1,
   6: 0,
   7: 0,
-  8: 1,
+  8: 0,
   9: 1,
   10: 1,
+  11: 1,
+  12: 1,
+}
+
+/**
+ * Scatter table (d12 → lateral hex offset, positive = right / negative = left).
+ * Slice and hook also shorten the flight by 1 hex.
+ */
+export const SCATTER_TABLE: Readonly<Record<number, number>> = {
+  1: 0,
+  2: 0,
+  3: 0,
+  4: 0,
+  5: 0,
+  6: 0,
+  7: 1,
+  8: 1,
+  9: -1,
+  10: -1,
   11: 2,
-  12: 3,
+  12: -2,
+}
+
+export interface ScatterOutcome {
+  label: string
+  lateralOffset: number
+  powerModifier: number
 }
 
 /** Human-readable label for a lateral scatter offset. */
@@ -81,7 +95,50 @@ export function getPowerLabel(offset: number): string {
 
 /** Returns the power table to use for the given club type. */
 function getPowerTable(clubType: ClubType): Readonly<Record<number, number>> {
-  return clubType === 'Wood' ? WOOD_POWER_TABLE : IRON_POWER_TABLE
+  switch (clubType) {
+    case 'Wood':
+      return WOOD_POWER_TABLE
+    case 'Wedge':
+      return WEDGE_POWER_TABLE
+    case 'Putter':
+      return WOOD_POWER_TABLE
+    case 'Iron':
+    default:
+      return IRON_POWER_TABLE
+  }
+}
+
+/** Returns the d12 scatter outcome for the provided roll. */
+export function getScatterOutcome(roll: number): ScatterOutcome {
+  if (roll >= 1 && roll <= 6) {
+    return { label: 'Straight', lateralOffset: 0, powerModifier: 0 }
+  }
+  if (roll >= 7 && roll <= 8) {
+    return { label: 'Fade', lateralOffset: 1, powerModifier: 0 }
+  }
+  if (roll >= 9 && roll <= 10) {
+    return { label: 'Draw', lateralOffset: -1, powerModifier: 0 }
+  }
+  if (roll === 11) {
+    return { label: 'Slice', lateralOffset: 2, powerModifier: -1 }
+  }
+  if (roll === 12) {
+    return { label: 'Hook', lateralOffset: -2, powerModifier: -1 }
+  }
+
+  return { label: 'Straight', lateralOffset: 0, powerModifier: 0 }
+}
+
+/** Returns the final [q, r] offset vector for a shot. */
+export function getShotVector(
+  club: Club,
+  powerRoll: number,
+  scatterRoll?: number,
+): [number, number] {
+  const powerOffset = club.type === 'Putter' ? 0 : getPowerTable(club.type)[powerRoll] ?? 0
+  const hasScatter = club.type !== 'Putter' && club.scatter > 0 && scatterRoll !== undefined
+  const outcome = hasScatter ? getScatterOutcome(scatterRoll) : { lateralOffset: 0, powerModifier: 0 }
+  return [powerOffset + outcome.powerModifier, outcome.lateralOffset]
 }
 
 /** Roll two six-sided dice and return their sum (range: 2–12). */
@@ -94,6 +151,25 @@ export function roll2d6(): number {
 /** Roll a single twelve-sided die and return the result (range: 1–12). */
 export function rollD12(): number {
   return Math.floor(Math.random() * 12) + 1
+}
+
+/** Evaluates a putt using the d12 "distance to hole" rule. */
+export function evaluatePutt(distance: number, roll: number): {
+  success: boolean
+  distanceMoved: number
+  label: string
+} {
+  if (roll === 12) {
+    return { success: true, distanceMoved: 0, label: 'Long Bomb' }
+  }
+  if (roll === 1) {
+    return { success: false, distanceMoved: 3, label: 'Three-Putt' }
+  }
+  if (roll > distance) {
+    return { success: true, distanceMoved: 0, label: 'Success' }
+  }
+
+  return { success: false, distanceMoved: roll, label: 'Miss' }
 }
 
 /**
@@ -109,16 +185,15 @@ export function getShotResult(
   powerRoll: number,
   scatterRoll: number,
 ): ShotResult {
-  const table = getPowerTable(club.type)
-  const powerOffset = table[powerRoll] ?? 0
-  const hasScatter = club.scatter > 0
-  const scatterOffset = hasScatter ? (SCATTER_TABLE[scatterRoll] ?? 0) : 0
+  const hasScatter = club.type !== 'Putter' && club.scatter > 0
+  const powerOffset = club.type === 'Putter' ? 0 : getPowerTable(club.type)[powerRoll] ?? 0
+  const outcome = hasScatter ? getScatterOutcome(scatterRoll) : { lateralOffset: 0, powerModifier: 0 }
 
   return {
     clubId: club.id,
     powerRoll,
     scatterRoll: hasScatter ? scatterRoll : null,
-    powerOffset,
-    scatterOffset,
+    powerOffset: powerOffset + outcome.powerModifier,
+    scatterOffset: outcome.lateralOffset,
   }
 }

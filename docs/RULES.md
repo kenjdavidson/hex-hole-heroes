@@ -97,7 +97,19 @@ All shots (except Putts) require a 2D6 roll to determine the quality of the stri
 
 > **Note on Woods:** A roll of 12 with a Wood is a "Wild Shot" — the extra distance comes with a loss of control (−2 hex offset applied as a misdirection penalty at the GM's discretion).
 
-### 2. Putting Mode (D12)
+### 2. Scatter Roll (D12)
+
+For clubs with `scatter > 0`, the d12 determines lateral drift relative to the target line. The final shot vector is computed as `forward offset + scatter offset`, with hard slices and hooks also applying a 1-hex short penalty.
+
+| d12 Roll | Outcome | Vector Effect |
+|:---:|---|---|
+| 1–6 | Straight | No change to aim line |
+| 7–8 | Fade (Right) | 1 Hex Right of target |
+| 9–10 | Draw (Left) | 1 Hex Left of target |
+| 11 | Slice (Hard R) | 2 Hexes Right + Short 1 Hex |
+| 12 | Hook (Hard L) | 2 Hexes Left + Short 1 Hex |
+
+### 3. Putting Mode (D12)
 
 When the ball is on the green, the Putter is the only legal club. The D12 represents the "Touch" required to sink the putt.
 
