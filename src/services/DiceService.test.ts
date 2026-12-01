@@ -5,6 +5,8 @@ import {
   getShotResult,
   getScatterLabel,
   getPowerLabel,
+  getScatterOutcome,
+  getShotVector,
   WOOD_POWER_TABLE,
   IRON_POWER_TABLE,
   SCATTER_TABLE,
@@ -108,22 +110,17 @@ describe('WOOD_POWER_TABLE', () => {
     }
   })
 
-  it('maps roll 7 (Standard) to 0', () => {
+  it('maps roll 7 to 0 (Standard) and roll 2 to -6', () => {
     expect(WOOD_POWER_TABLE[7]).toBe(0)
-  })
-
-  it('maps roll 2 to -6 hexes', () => {
     expect(WOOD_POWER_TABLE[2]).toBe(-6)
   })
 
-  it('maps roll 12 to +6 hexes', () => {
-    expect(WOOD_POWER_TABLE[12]).toBe(6)
-  })
-
-  it('is strictly increasing from roll 2 to roll 12', () => {
-    for (let roll = 3; roll <= 12; roll++) {
-      expect(WOOD_POWER_TABLE[roll]).toBeGreaterThanOrEqual(WOOD_POWER_TABLE[roll - 1])
-    }
+  it('maps 3–5 to -3, 9–11 to -1, and 12 to -2', () => {
+    expect(WOOD_POWER_TABLE[3]).toBe(-3)
+    expect(WOOD_POWER_TABLE[5]).toBe(-3)
+    expect(WOOD_POWER_TABLE[9]).toBe(-1)
+    expect(WOOD_POWER_TABLE[11]).toBe(-1)
+    expect(WOOD_POWER_TABLE[12]).toBe(-2)
   })
 })
 
@@ -134,14 +131,16 @@ describe('IRON_POWER_TABLE', () => {
     }
   })
 
-  it('maps roll 7 (Standard) to 0', () => {
+  it('maps roll 7 to 0 and roll 12 to +2', () => {
     expect(IRON_POWER_TABLE[7]).toBe(0)
+    expect(IRON_POWER_TABLE[12]).toBe(2)
   })
 
-  it('has a narrower range than the Wood table', () => {
-    const woodRange = WOOD_POWER_TABLE[12] - WOOD_POWER_TABLE[2]
-    const ironRange = IRON_POWER_TABLE[12] - IRON_POWER_TABLE[2]
-    expect(ironRange).toBeLessThan(woodRange)
+  it('matches the issue table for the iron range and hot/flyer results', () => {
+    expect(IRON_POWER_TABLE[2]).toBe(-3)
+    expect(IRON_POWER_TABLE[3]).toBe(-1)
+    expect(IRON_POWER_TABLE[9]).toBe(1)
+    expect(IRON_POWER_TABLE[10]).toBe(1)
   })
 })
 
@@ -152,21 +151,18 @@ describe('SCATTER_TABLE', () => {
     }
   })
 
-  it('maps roll 11 to +2 hexes (Slice) per RULES.md', () => {
-    expect(SCATTER_TABLE[11]).toBe(2)
-  })
-
-  it('maps roll 6 and 7 to 0 (Straight)', () => {
+  it('maps the issue-specified ranges to straight/fade/draw', () => {
+    expect(SCATTER_TABLE[1]).toBe(0)
     expect(SCATTER_TABLE[6]).toBe(0)
-    expect(SCATTER_TABLE[7]).toBe(0)
+    expect(SCATTER_TABLE[7]).toBe(1)
+    expect(SCATTER_TABLE[8]).toBe(1)
+    expect(SCATTER_TABLE[9]).toBe(-1)
+    expect(SCATTER_TABLE[10]).toBe(-1)
   })
 
-  it('maps roll 1 to -3 hexes (Heavy Hook)', () => {
-    expect(SCATTER_TABLE[1]).toBe(-3)
-  })
-
-  it('maps roll 12 to +3 hexes (Shank)', () => {
-    expect(SCATTER_TABLE[12]).toBe(3)
+  it('maps the hard miss-hits to slice and hook', () => {
+    expect(SCATTER_TABLE[11]).toBe(2)
+    expect(SCATTER_TABLE[12]).toBe(-2)
   })
 })
 
@@ -197,6 +193,16 @@ describe('getScatterLabel', () => {
 
   it('labels +3 as Shank', () => {
     expect(getScatterLabel(3)).toBe('Shank')
+  })
+})
+
+describe('getScatterOutcome', () => {
+  it('returns the issue-specified outcomes for each scatter band', () => {
+    expect(getScatterOutcome(6)).toMatchObject({ label: 'Straight', lateralOffset: 0, powerModifier: 0 })
+    expect(getScatterOutcome(7)).toMatchObject({ label: 'Fade', lateralOffset: 1, powerModifier: 0 })
+    expect(getScatterOutcome(9)).toMatchObject({ label: 'Draw', lateralOffset: -1, powerModifier: 0 })
+    expect(getScatterOutcome(11)).toMatchObject({ label: 'Slice', lateralOffset: 2, powerModifier: -1 })
+    expect(getScatterOutcome(12)).toMatchObject({ label: 'Hook', lateralOffset: -2, powerModifier: -1 })
   })
 })
 
@@ -250,7 +256,7 @@ describe('getShotResult', () => {
 
   it('uses the Iron power table for Wedge clubs', () => {
     const result = getShotResult(wedgeClub, 12, 7)
-    expect(result.powerOffset).toBe(IRON_POWER_TABLE[12])
+    expect(result.powerOffset).toBe(1)
   })
 
   it('maps scatter roll 11 to +2 lateral offset for club with scatter', () => {
@@ -279,6 +285,12 @@ describe('getShotResult', () => {
     const result = getShotResult(woodClub, 7, 6)
     expect(result.scatterOffset).toBe(0)
     const result2 = getShotResult(woodClub, 7, 7)
-    expect(result2.scatterOffset).toBe(0)
+    expect(result2.scatterOffset).toBe(1)
+  })
+
+  it('returns the final vector with the issue-specified short penalty', () => {
+    expect(getShotVector(woodClub, 12, 11)).toEqual([-3, 2])
+    expect(getShotVector(woodClub, 7, 9)).toEqual([0, -1])
+    expect(getShotVector(woodClub, 12, 12)).toEqual([-3, -2])
   })
 })
