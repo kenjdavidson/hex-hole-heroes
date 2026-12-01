@@ -8,17 +8,22 @@ import IconButton from '@mui/material/IconButton'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
+import Button from '@mui/material/Button'
 import GitHubIcon from '@mui/icons-material/GitHub'
 import MenuIcon from '@mui/icons-material/Menu'
 import HexagonIcon from '@mui/icons-material/Hexagon'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
-import { useSelector } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import { selectSelectedGolfer } from '../store/playerSlice'
+import { selectClub } from '../store/shotSlice'
+import { useHexStore } from '../store/hexStore'
 import DeckPanel from './DeckPanel'
 import ShotOverlay from './ShotOverlay'
 
 export default function Layout() {
   const selectedGolfer = useSelector(selectSelectedGolfer)
+  const dispatch = useDispatch()
+  const { hole, strokes, holed, startHole } = useHexStore()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -37,6 +42,12 @@ export default function Layout() {
   const handleNewGame = () => {
     handleMenuClose()
     navigate('/new-game')
+  }
+
+  const handleResetHole = () => {
+    if (!hole) return
+    startHole(hole)
+    dispatch(selectClub(null))
   }
 
   return (
@@ -167,7 +178,15 @@ export default function Layout() {
           {selectedGolfer
             ? `Active golfer: ${selectedGolfer.name}`
             : 'No golfer selected'}
+          {!isNewGame && hole && holed && ` · Hole complete: ${strokes} strokes · ${
+            strokes === hole.par ? 'Even' : `${strokes > hole.par ? '+' : ''}${strokes - hole.par}`
+          } vs par (${hole.par})`}
         </Typography>
+        {!isNewGame && hole && (
+          <Button color="inherit" size="small" onClick={handleResetHole} sx={{ ml: 'auto' }}>
+            Reset Hole
+          </Button>
+        )}
       </Box>
     </Box>
   )
