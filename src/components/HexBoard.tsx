@@ -45,12 +45,36 @@ export default function HexBoard({ hole = DEFAULT_HOLE, columns = GRID_COLS, row
 }) {
   const ballQ = useHexStore((s) => s.ballQ)
   const ballR = useHexStore((s) => s.ballR)
-  const setBallPosition = useHexStore((s) => s.setBallPosition)
+  const startHole = useHexStore((s) => s.startHole)
+  const path = useHexStore((s) => s.path)
+  const finishAnimation = useHexStore((s) => s.finishAnimation)
+  const [animatedBall, setAnimatedBall] = useState<{ q: number; r: number } | null>(null)
 
   useEffect(() => {
-    const tee = hole.tiles.find((tile) => tile.type === 'tee')
-    if (tee) setBallPosition(tee.origin.q, tee.origin.r)
-  }, [hole, setBallPosition])
+    startHole(hole)
+  }, [hole, startHole])
+
+  useEffect(() => {
+    if (!path.length) {
+      setAnimatedBall(null)
+      return
+    }
+    setAnimatedBall(path[0])
+    let index = 1
+    if (path.length === 1) {
+      finishAnimation()
+      return
+    }
+    const timer = window.setInterval(() => {
+      setAnimatedBall(path[index])
+      index++
+      if (index === path.length) {
+        window.clearInterval(timer)
+        finishAnimation()
+      }
+    }, 90)
+    return () => window.clearInterval(timer)
+  }, [path, finishAnimation])
 
   const containerRef = useRef<HTMLDivElement>(null)
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 })
@@ -103,7 +127,7 @@ export default function HexBoard({ hole = DEFAULT_HOLE, columns = GRID_COLS, row
             const Piece = PIECES[tile.type]
             return <Piece key={index} origin={tile.origin} rotation={tile.rotation} />
           })}
-          {hexes.filter((hex) => hex.q === ballQ && hex.r === ballR).map((hex) => (
+          {hexes.filter((hex) => hex.q === (animatedBall?.q ?? path[0]?.q ?? ballQ) && hex.r === (animatedBall?.r ?? path[0]?.r ?? ballR)).map((hex) => (
             <Line
               key="ball"
               points={hex.corners.flatMap((corner) => [corner.x, corner.y])}

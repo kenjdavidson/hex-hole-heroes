@@ -109,6 +109,27 @@ describe('HexBoard', () => {
     expect(screen.getByTestId('piece')).toHaveAttribute('data-rotation', '60')
   })
 
+  it('animates each hex before settling at the landing position', () => {
+    vi.useFakeTimers()
+    const hole: Hole = { id: 'animation', par: 3, default_wind: 0, tiles: [
+      { type: 'tee', origin: { q: 5, r: 5 }, rotation: 0 },
+    ] }
+    const { unmount } = render(<HexBoard hole={hole} columns={15} rows={15} />)
+    act(() => useHexStore.getState().landShot({ q: 7, r: 5 }, 'rough', [
+      { q: 5, r: 5 }, { q: 6, r: 5 }, { q: 7, r: 5 },
+    ]))
+    const ball = () => screen.getByTestId('layer').lastElementChild
+    const points = (q: number) => new HexTile({ q, r: 5 }).corners.flatMap((c) => [c.x, c.y]).join(',')
+    expect(ball()).toHaveAttribute('data-points', points(5))
+    act(() => vi.advanceTimersByTime(90))
+    expect(ball()).toHaveAttribute('data-points', points(6))
+    act(() => vi.advanceTimersByTime(90))
+    expect(ball()).toHaveAttribute('data-points', points(7))
+    expect(useHexStore.getState().moving).toBe(false)
+    unmount()
+    vi.useRealTimers()
+  })
+
   it('all hexagons are closed polygons', () => {
     render(<HexBoard />)
     const hexEls = screen.getAllByTestId('hex')

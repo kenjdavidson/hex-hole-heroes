@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { RootState } from './index'
 import type { ShotResult } from '../types/shot'
+import { startGame } from './game/slice'
 
 export type { ShotResult } from '../types/shot'
 
@@ -33,6 +34,9 @@ const shotSlice = createSlice({
     clearShot(state) {
       state.lastShot = null
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(startGame, () => initialState)
   },
 })
 

@@ -59,11 +59,19 @@ Complete each hole in as few strokes as possible. The player with the lowest tot
 | Terrain | Effect |
 |---------|--------|
 | Fairway | No penalty |
-| Rough | −1 Hex to all shots taken from this lie |
-| Bunker | May only use a Wedge; −1 Hex penalty |
-| Water Hazard | 1-stroke penalty; drop ball at nearest fairway hex |
+| Rough | No penalty currently applied |
+| Bunker | Use an Iron or Wedge; subtract 2 from the next 2D6 power roll (minimum 2) |
+| Water Hazard | 1-stroke penalty; return to the previous lie |
 | Green | Must use Putter |
-| Out of Bounds | 1-stroke penalty; replay from previous lie |
+| Board edge | Shots stop at the last hex on the board |
+
+The simulator currently aims shots at the pin automatically, using the lower
+value of the club's distance range plus the power and scatter results. The ball
+travels across the hexes to its landing position. The visible topmost terrain
+stamp determines the lie; the green's fringe counts as fairway. Every shot adds
+one stroke, and a water landing adds one more before returning the ball to its
+previous position. A bunker penalty applies to the next shot from that lie.
+On the green the putter is selected automatically and uses only the D12.
 
 ---
 
