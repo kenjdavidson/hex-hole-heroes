@@ -3,13 +3,18 @@ import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
+import Snackbar from '@mui/material/Snackbar'
 import CasinoIcon from '@mui/icons-material/Casino'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import { useDispatch, useSelector } from 'react-redux'
-import { selectSelectedClubId, selectLastShot, recordShot, selectClub } from '../store/shotSlice'
+import { selectSelectedClubId, selectLastShot, recordShot, selectClub, clearShot } from '../store/shotSlice'
 import { selectAllClubs } from '../store/deckSlice'
 import { selectSelectedGolfer } from '../store/playerSlice'
-import { roll2d6, rollD12, getShotResult, getScatterLabel, getPowerLabel } from '../services/DiceService'
+import { roll2d6, rollD12, getShotResult, getScatterLabel, getPowerLabel, evaluatePutt } from '../services/DiceService'
+import { checkCollision } from '../services/CollisionService'
+import { hexDistance, shotPath } from '../services/ShotMovement'
+import { HOLE_COLS, HOLE_ROWS } from '../services/holeGeneration'
+import { useHexStore } from '../store/hexStore'
 import ClubCard, { CARD_WIDTH, CARD_HEIGHT } from './ClubCard'
 
 /** Scale factor for the selected card display (20% larger than full card) */
@@ -21,14 +26,51 @@ export default function ShotOverlay() {
   const lastShot = useSelector(selectLastShot)
   const clubs = useSelector(selectAllClubs)
   const golfer = useSelector(selectSelectedGolfer)
+  const { hole, lie, strokes, moving, holed, message, landShot, clearMessage } = useHexStore()
 
-  const selectedClub = clubs.find((c) => c.id === selectedClubId) ?? null
+  const selectedClub = clubs.find((c) => c.id === (lastShot?.clubId ?? (lie === 'green' ? 'pt' : selectedClubId))) ?? null
 
   const handleRoll = () => {
-    if (!selectedClub) return
-    const powerRoll = roll2d6()
+    if (!selectedClub || moving || holed) return
+    const state = useHexStore.getState()
+    const start = { q: state.ballQ, r: state.ballR }
+    const pin = hole?.tiles.find((tile) => tile.type === 'green')?.origin
+    if (hole && (!pin || (selectedClub.type === 'Putter' && lie !== 'green') ||
+      (lie === 'bunker' && selectedClub.type !== 'Iron' && selectedClub.type !== 'Wedge'))) return
+    const resolveLanding = (path: { q: number; r: number }[], success = false) => {
+      if (!hole) return
+      const cols = hole.id === 'generated-hole' ? HOLE_COLS : 80
+      const rows = hole.id === 'generated-hole' ? HOLE_ROWS : 60
+      const onBoard = path.findIndex(({ q, r }) => r < 0 || r >= rows || q + Math.floor(r / 2) < 0 || q + Math.floor(r / 2) >= cols)
+      const boundedPath = onBoard < 0 ? path : path.slice(0, onBoard)
+      const end = boundedPath[boundedPath.length - 1] ?? start
+      const landing = checkCollision(end, hole.tiles)
+      const animation = [start, ...boundedPath]
+      landShot(landing === 'water' ? start : end, landing,
+        landing === 'water' ? [...animation, ...animation.slice(0, -1).reverse()] : animation,
+        success, checkCollision(start, hole.tiles))
+    }
+    if (selectedClub.type === 'Putter' && pin) {
+      const roll = rollD12()
+      const putt = evaluatePutt(hexDistance(start, pin), roll)
+      const target = roll === 1
+        ? hexDistance(start, pin) === 0
+          ? { q: start.q, r: start.r + 1 }
+          : { q: 2 * start.q - pin.q, r: 2 * start.r - pin.r }
+        : pin
+      const path = shotPath(start, target, putt.success ? hexDistance(start, pin) : putt.distanceMoved)
+      resolveLanding(path, putt.success)
+      dispatch(recordShot({ clubId: selectedClub.id, powerRoll: 0, powerOffset: 0,
+        scatterRoll: null, scatterOffset: 0, puttRoll: roll, puttLabel: putt.label }))
+      return
+    }
+    const powerRoll = Math.max(2, roll2d6() - (lie === 'bunker' ? 2 : 0))
     const scatterRoll = selectedClub.scatter > 0 ? rollD12() : 1
     const result = getShotResult(selectedClub, powerRoll, scatterRoll)
+    if (hole && pin) {
+      const path = shotPath(start, pin, selectedClub.dist[0] + result.powerOffset, result.scatterOffset)
+      resolveLanding(path)
+    }
     dispatch(recordShot(result))
   }
 
@@ -54,6 +96,10 @@ export default function ShotOverlay() {
       aria-label="shot overlay"
       sx={{ px: 2, pb: 2, borderTop: 1, borderColor: 'divider' }}
     >
+      <Typography variant="caption" display="block">
+        Strokes: {strokes} · Lie: {lie}{lie === 'green' ? ' · Putter Mode' : ''}
+      </Typography>
+      <Snackbar open={Boolean(message)} autoHideDuration={5000} onClose={clearMessage} message={message} />
       {/* Small icon-only back button — no visible text */}
       {selectedClub && (
         <IconButton
@@ -121,6 +167,13 @@ export default function ShotOverlay() {
                     gap: 2,
                   }}
                 >
+                  {lastShot.puttRoll !== undefined ? (
+                    <Box sx={{ textAlign: 'center' }}>
+                      <Typography variant="caption" color="text.secondary" display="block">Putt (d12)</Typography>
+                      <Typography variant="h5" fontWeight={900}>{lastShot.puttRoll}</Typography>
+                      <Chip size="small" label={lastShot.puttLabel} />
+                    </Box>
+                  ) : <>
                   {/* Power column */}
                   <Box sx={{ textAlign: 'center' }}>
                     <Typography variant="caption" color="text.secondary" display="block">
@@ -156,6 +209,12 @@ export default function ShotOverlay() {
                       />
                     </Box>
                   )}
+                  </>}
+                  {!holed && (
+                    <Button onClick={() => dispatch(clearShot())} disabled={moving} sx={{ gridColumn: '1 / -1' }}>
+                      Next Shot
+                    </Button>
+                  )}
                 </Box>
               ) : (
                 <Button
@@ -163,6 +222,10 @@ export default function ShotOverlay() {
                   fullWidth
                   startIcon={<CasinoIcon />}
                   onClick={handleRoll}
+                  disabled={moving || holed || (Boolean(hole) && (
+                    (selectedClub.type === 'Putter' && lie !== 'green') ||
+                    (lie === 'bunker' && selectedClub.type !== 'Iron' && selectedClub.type !== 'Wedge')
+                  ))}
                   aria-label="roll dice"
                 >
                   Roll Dice

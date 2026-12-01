@@ -9,4 +9,6 @@ export interface ShotResult {
   powerOffset: number
   /** Lateral hex offset: negative = left (hook/draw), positive = right (fade/slice) */
   scatterOffset: number
+  puttRoll?: number
+  puttLabel?: string
 }

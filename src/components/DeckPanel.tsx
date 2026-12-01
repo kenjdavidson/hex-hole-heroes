@@ -6,6 +6,7 @@ import { selectSelectedGolfer } from '../store/playerSlice'
 import { selectClub, selectSelectedClubId } from '../store/shotSlice'
 import type { Club } from '../types/club'
 import ClubCard, { CARD_WIDTH, CARD_HEIGHT } from './ClubCard'
+import { useHexStore } from '../store/hexStore'
 
 /** Maximum cards shown in a single row before wrapping to a new row */
 const CARDS_PER_ROW = 7
@@ -29,6 +30,9 @@ export default function DeckPanel() {
   const selectedClubId = useSelector(selectSelectedClubId)
   const golfer = useSelector(selectSelectedGolfer)
   const dispatch = useDispatch()
+  const lie = useHexStore((s) => s.lie)
+  const moving = useHexStore((s) => s.moving)
+  const holed = useHexStore((s) => s.holed)
 
   // The selected club is removed from the bag and shown on the table (ShotOverlay)
   const bagClubs = clubs.filter((c) => c.id !== selectedClubId)
@@ -66,6 +70,8 @@ export default function DeckPanel() {
   const containerHeight = scaledCardHeight + (numRows - 1) * rowStepY + CONTAINER_BOTTOM_PAD
 
   const handleClubClick = (club: Club) => {
+    if (moving || holed || (lie === 'green' && club.type !== 'Putter') ||
+      (lie === 'bunker' && club.type !== 'Iron' && club.type !== 'Wedge')) return
     dispatch(selectClub(club.id))
   }
 
