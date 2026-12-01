@@ -51,7 +51,7 @@ export default function HexBoard({ hole = DEFAULT_HOLE, columns = GRID_COLS, row
   const [animatedBall, setAnimatedBall] = useState<{ q: number; r: number } | null>(null)
 
   useEffect(() => {
-    startHole(hole)
+    if (useHexStore.getState().hole !== hole) startHole(hole)
   }, [hole, startHole])
 
   useEffect(() => {

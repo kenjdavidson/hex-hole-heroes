@@ -239,5 +239,16 @@ describe('ShotOverlay', () => {
       expect(useHexStore.getState()).toMatchObject({ ballQ: 10, ballR: 10, strokes: 1, holed: true })
       vi.restoreAllMocks()
     })
+
+    it('moves a critical miss away from the pin even when starting on it', async () => {
+      setupHole('fairway', 15)
+      useHexStore.setState({ ballQ: 10, ballR: 10, lie: 'green' })
+      vi.spyOn(DiceService, 'rollD12').mockReturnValue(1)
+      const user = userEvent.setup()
+      renderWithStore()
+      await user.click(screen.getByRole('button', { name: 'roll dice' }))
+      expect(useHexStore.getState()).toMatchObject({ ballQ: 10, ballR: 13, strokes: 1, holed: false })
+      expect(screen.getByText('Three-Putt')).toBeInTheDocument()
+    })
   })
 })

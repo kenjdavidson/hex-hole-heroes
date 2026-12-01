@@ -54,7 +54,9 @@ export default function ShotOverlay() {
       const roll = rollD12()
       const putt = evaluatePutt(hexDistance(start, pin), roll)
       const target = roll === 1
-        ? { q: 2 * start.q - pin.q, r: 2 * start.r - pin.r }
+        ? hexDistance(start, pin) === 0
+          ? { q: start.q, r: start.r + 1 }
+          : { q: 2 * start.q - pin.q, r: 2 * start.r - pin.r }
         : pin
       const path = shotPath(start, target, putt.success ? hexDistance(start, pin) : putt.distanceMoved)
       resolveLanding(path, putt.success)

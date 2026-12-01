@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import React from 'react'
 import HexBoard from './HexBoard'
@@ -41,6 +41,10 @@ vi.mock('react-konva', () => ({
 }))
 
 describe('HexBoard', () => {
+  beforeEach(() => {
+    useHexStore.setState({ hole: null })
+  })
+
   it('loads the Par 4 dogleg blueprint with its tee and green at the expected rows', () => {
     expect(hole1).toMatchObject({ id: 'hole-01', par: 4, default_wind: 0 })
     expect(hole1.tiles.find((tile) => tile.type === 'tee')?.origin.r).toBe(34)
@@ -107,6 +111,17 @@ describe('HexBoard', () => {
     rerender(<HexBoard hole={hole} />)
     expect(useHexStore.getState()).toMatchObject({ ballQ: 5, ballR: 10 })
     expect(screen.getByTestId('piece')).toHaveAttribute('data-rotation', '60')
+  })
+
+  it('preserves the current ball and strokes when the same hole is remounted', () => {
+    const hole: Hole = { id: 'remount', par: 3, default_wind: 0, tiles: [
+      { type: 'tee', origin: { q: 5, r: 5 }, rotation: 0 },
+    ] }
+    const { unmount } = render(<HexBoard hole={hole} columns={15} rows={15} />)
+    act(() => useHexStore.getState().landShot({ q: 6, r: 5 }, 'rough', []))
+    unmount()
+    render(<HexBoard hole={hole} columns={15} rows={15} />)
+    expect(useHexStore.getState()).toMatchObject({ ballQ: 6, ballR: 5, strokes: 1 })
   })
 
   it('animates each hex before settling at the landing position', () => {
