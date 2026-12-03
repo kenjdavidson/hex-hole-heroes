@@ -72,6 +72,10 @@ stamp determines the lie; the green's fringe counts as fairway. Every shot adds
 one stroke, and a water landing adds one more before returning the ball to its
 previous position. A bunker penalty applies to the next shot from that lie.
 On the green the putter is selected automatically and uses only the D12.
+A hole is complete only after a successful putt from the green; landing on the
+pin with another shot does not sink the ball. The status bar shows the final
+stroke count and its difference from the hole's par. Reset Hole replays the
+same hole from the tee, clearing its strokes, lie, and last shot.
 
 ---
 

@@ -240,6 +240,27 @@ describe('ShotOverlay', () => {
       vi.restoreAllMocks()
     })
 
+    it('does not complete the hole when a full shot lands on the pin', async () => {
+      setupHole('fairway', 15)
+      useHexStore.setState({ ballQ: 10, ballR: 15, lie: 'fairway' })
+      vi.spyOn(DiceService, 'roll2d6').mockReturnValue(7)
+      const store = makeStore()
+      store.dispatch(selectClub('7i'))
+      renderWithStore(store)
+      await userEvent.setup().click(screen.getByRole('button', { name: 'roll dice' }))
+      expect(useHexStore.getState()).toMatchObject({ ballQ: 10, ballR: 10, lie: 'green', strokes: 1, holed: false })
+    })
+
+    it('counts an exact-distance miss without completing the hole', async () => {
+      setupHole('fairway', 15)
+      useHexStore.setState({ ballQ: 10, ballR: 12, lie: 'green' })
+      vi.spyOn(DiceService, 'rollD12').mockReturnValue(2)
+      renderWithStore()
+      await userEvent.setup().click(screen.getByRole('button', { name: 'roll dice' }))
+      expect(useHexStore.getState()).toMatchObject({ ballQ: 10, ballR: 10, strokes: 1, holed: false })
+      expect(screen.getByText('Miss')).toBeInTheDocument()
+    })
+
     it('moves a critical miss away from the pin even when starting on it', async () => {
       setupHole('fairway', 15)
       useHexStore.setState({ ballQ: 10, ballR: 10, lie: 'green' })
