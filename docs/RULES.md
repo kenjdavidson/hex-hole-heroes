@@ -37,19 +37,19 @@ Complete each hole in as few strokes as possible. The player with the lowest tot
 
 | Club | Base Distance (Hexes) |
 |------|-----------------------|
-| Driver (Dr) | 12 |
-| 3-Wood (3W) | 10 |
-| 5-Wood (5W) | 8 |
-| 3-Iron (3i) | 7 |
-| 4-Iron (4i) | 6 |
-| 5-Iron (5i) | 6 |
-| 6-Iron (6i) | 5 |
-| 7-Iron (7i) | 5 |
-| 8-Iron (8i) | 4 |
+| Driver (Dr) | 15-18 |
+| 3-Wood (3W) | 13-15 |
+| 5-Wood (5W) | 11-13 |
+| 3-Iron (3i) | 10 |
+| 4-Iron (4i) | 9 |
+| 5-Iron (5i) | 8 |
+| 6-Iron (6i) | 7 |
+| 7-Iron (7i) | 6 |
+| 8-Iron (8i) | 5 |
 | 9-Iron (9i) | 4 |
-| Pitching Wedge (PW) | 3 |
-| Gap Wedge (GW) | 3 |
-| Sand Wedge (SW) | 2 |
+| Pitching Wedge (PW) | 3-4 |
+| Gap Wedge (GW) | 2-3 |
+| Sand Wedge (SW) | 1-2 |
 | Putter (P) | — *(see Putting Mode)* |
 
 ---
