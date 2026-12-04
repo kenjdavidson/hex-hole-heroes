@@ -103,10 +103,16 @@ describe('deckSlice', () => {
   })
 
   describe('selectClubStats', () => {
-    it('loads range and category from the club stats lookup', () => {
+    it('loads a realistic distance ladder with range bands for short and long outcomes', () => {
       const driver = selectClubStats('dr')
-      expect(driver).toMatchObject({ id: 'dr', type: 'Wood', category: 'Wood', range: [12, 15] })
+      expect(driver).toMatchObject({ id: 'dr', type: 'Wood', category: 'Wood', range: [15, 18] })
       expect(driver?.scatter).toBe(2)
+
+      const approach = selectClubStats('5i')
+      expect(approach).toMatchObject({ id: '5i', type: 'Iron', category: 'Iron', range: [7, 10] })
+
+      const wedge = selectClubStats('pw')
+      expect(wedge).toMatchObject({ id: 'pw', type: 'Wedge', category: 'Wedge', range: [2, 5] })
 
       const putter = selectClubStats('pt')
       expect(putter).toMatchObject({ id: 'pt', type: 'Putter', category: 'Putter', range: [1, 5] })
